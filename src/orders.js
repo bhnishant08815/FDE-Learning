@@ -11,10 +11,11 @@ export async function createOrder(items, now = new Date()) {
   if (items.some(({ quantity }) => !Number.isInteger(quantity) || quantity < 1)) {
     throw fail(400, 'Invalid quantity: it must be a positive whole number');
   }
-  for (const { sku, quantity } of items) {
+  for (const { sku } of items) {
     if (!Object.hasOwn(products, sku)) throw fail(400, `Unknown product: ${sku}`);
-    if (!(await takeStock(sku, quantity))) throw fail(409, `Not enough stock for ${sku}`);
   }
+  const missing = await takeStock(items);
+  if (missing) throw fail(409, `Not enough stock for ${missing}`);
   const total = items.reduce((sum, { sku, quantity }) => sum + products[sku].price * quantity, 0);
   const order = {
     id: orders.length + 1,

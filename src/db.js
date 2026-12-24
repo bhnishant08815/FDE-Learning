@@ -13,17 +13,17 @@ export async function getStock(sku) {
   return stock[sku];
 }
 
-export async function setStock(sku, quantity) {
-  await tick();
-  stock[sku] = quantity;
-}
-
+// Takes stock for the whole order or for none of it. Returns the sku that ran out, or null.
 // No await between check and write, so two orders cannot both take the same unit.
-export async function takeStock(sku, quantity) {
+export async function takeStock(items) {
   await tick();
-  if (stock[sku] < quantity) return false;
-  stock[sku] -= quantity;
-  return true;
+  const left = { ...stock };
+  for (const { sku, quantity } of items) {
+    if (left[sku] < quantity) return sku;
+    left[sku] -= quantity;
+  }
+  Object.assign(stock, left);
+  return null;
 }
 
 export const orders = [];
