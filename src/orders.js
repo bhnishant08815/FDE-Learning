@@ -1,4 +1,4 @@
-import { getStock, setStock, orders } from './db.js';
+import { takeStock, orders } from './db.js';
 import { products } from './db.js';
 
 // items: [{ sku, quantity }]
@@ -9,9 +9,7 @@ export async function createOrder(items, now = new Date()) {
   }
   for (const { sku, quantity } of items) {
     if (!products[sku]) throw new Error(`Unknown product: ${sku}`);
-    const available = await getStock(sku);
-    if (available < quantity) throw new Error(`Not enough stock for ${sku}`);
-    await setStock(sku, available - quantity);
+    if (!(await takeStock(sku, quantity))) throw new Error(`Not enough stock for ${sku}`);
   }
   const total = items.reduce((sum, { sku, quantity }) => sum + products[sku].price * quantity, 0);
   const order = {

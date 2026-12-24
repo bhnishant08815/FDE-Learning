@@ -18,4 +18,12 @@ export async function setStock(sku, quantity) {
   stock[sku] = quantity;
 }
 
+// No await between check and write, so two orders cannot both take the same unit.
+export async function takeStock(sku, quantity) {
+  await tick();
+  if (stock[sku] < quantity) return false;
+  stock[sku] -= quantity;
+  return true;
+}
+
 export const orders = [];
