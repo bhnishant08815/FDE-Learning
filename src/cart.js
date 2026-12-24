@@ -10,7 +10,7 @@ export class Cart {
   }
 
   addItem(sku, quantity = 1) {
-    if (!products[sku]) throw new Error(`Unknown product: ${sku}`);
+    if (!Object.hasOwn(products, sku)) throw new Error(`Unknown product: ${sku}`);
     this.items.set(sku, (this.items.get(sku) ?? 0) + quantity);
     this._subtotal = null;
   }
@@ -30,9 +30,8 @@ export class Cart {
   }
 
   applyPromo(code) {
-    const rate = PROMOS[code];
-    if (rate === undefined) throw new Error(`Invalid promo code: ${code}`);
-    this._rate = rate;
+    if (!Object.hasOwn(PROMOS, code)) throw new Error(`Invalid promo code: ${code}`);
+    this._rate = PROMOS[code];
   }
 
   get total() {
