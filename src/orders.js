@@ -8,7 +8,7 @@ export async function createOrder(items, now = new Date()) {
     throw Object.assign(new Error('Invalid quantity: it must be a positive whole number'), { status: 400 });
   }
   for (const { sku, quantity } of items) {
-    if (!products[sku]) throw new Error(`Unknown product: ${sku}`);
+    if (!Object.hasOwn(products, sku)) throw new Error(`Unknown product: ${sku}`);
     if (!(await takeStock(sku, quantity))) throw new Error(`Not enough stock for ${sku}`);
   }
   const total = items.reduce((sum, { sku, quantity }) => sum + products[sku].price * quantity, 0);
