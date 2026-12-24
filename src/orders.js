@@ -3,6 +3,10 @@ import { products } from './db.js';
 
 // items: [{ sku, quantity }]
 export async function createOrder(items, now = new Date()) {
+  // check every item before any stock is written
+  if (items.some(({ quantity }) => !Number.isInteger(quantity) || quantity < 1)) {
+    throw Object.assign(new Error('Invalid quantity: it must be a positive whole number'), { status: 400 });
+  }
   for (const { sku, quantity } of items) {
     if (!products[sku]) throw new Error(`Unknown product: ${sku}`);
     const available = await getStock(sku);

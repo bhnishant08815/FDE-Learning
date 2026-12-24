@@ -33,6 +33,7 @@ export const server = http.createServer(async (req, res) => {
     }
     send(res, 404, { error: 'Not found' });
   } catch (err) {
+    if (err.status === 400) return send(res, 400, { error: err.message });
     send(res, 500, { error: err.message, stack: err.stack });
   }
 });
