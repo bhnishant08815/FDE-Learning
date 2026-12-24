@@ -6,7 +6,7 @@ export class Cart {
   constructor() {
     this.items = new Map(); // sku -> quantity
     this._subtotal = null; // cached to avoid recalculating on every read
-    this._discount = 0;
+    this._rate = 0;
   }
 
   addItem(sku, quantity = 1) {
@@ -32,10 +32,10 @@ export class Cart {
   applyPromo(code) {
     const rate = PROMOS[code];
     if (rate === undefined) throw new Error(`Invalid promo code: ${code}`);
-    this._discount = this.subtotal * rate;
+    this._rate = rate;
   }
 
   get total() {
-    return Math.round((this.subtotal - this._discount) * 100) / 100;
+    return Math.round((this.subtotal - this.subtotal * this._rate) * 100) / 100;
   }
 }
