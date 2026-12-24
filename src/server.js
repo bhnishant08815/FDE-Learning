@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { createOrder, listOrders, ordersCreatedToday } from './orders.js';
+import { createOrder, fail, listOrders, ordersCreatedToday } from './orders.js';
 
 function send(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -11,16 +11,20 @@ function readJson(req) {
     let data = '';
     req.on('data', (chunk) => (data += chunk));
     req.on('end', () => {
-      try { resolve(JSON.parse(data || '{}')); } catch (e) { reject(e); }
+      try { resolve(JSON.parse(data || '{}')); } catch { reject(fail(400, 'Body must be valid JSON')); }
     });
   });
 }
 
 export const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://localhost');
   try {
+    if (!URL.canParse(req.url, 'http://localhost')) throw fail(400, 'Invalid URL');
+    const url = new URL(req.url, 'http://localhost');
     if (req.method === 'POST' && url.pathname === '/orders') {
       const body = await readJson(req);
+      if (!Array.isArray(body?.items) || !body.items.every((i) => i && typeof i === 'object')) {
+        throw fail(400, 'items must be a list of { sku, quantity }');
+      }
       const items = body.items.map((i) => ({ sku: i.sku, quantity: Number(i.quantity) }));
       return send(res, 201, await createOrder(items));
     }
@@ -33,8 +37,9 @@ export const server = http.createServer(async (req, res) => {
     }
     send(res, 404, { error: 'Not found' });
   } catch (err) {
-    if (err.status === 400) return send(res, 400, { error: err.message });
-    send(res, 500, { error: err.message, stack: err.stack });
+    if (err.status) return send(res, err.status, { error: err.message });
+    console.error(err); // details stay in the server log
+    send(res, 500, { error: 'Internal error' });
   }
 });
 

@@ -1,15 +1,19 @@
 import { takeStock, orders } from './db.js';
 import { products } from './db.js';
 
+// An error the client may see: its message is sent as is with this status.
+export const fail = (status, message) => Object.assign(new Error(message), { status });
+
 // items: [{ sku, quantity }]
 export async function createOrder(items, now = new Date()) {
+  if (items.length === 0) throw fail(400, 'An order needs at least one item');
   // check every item before any stock is written
   if (items.some(({ quantity }) => !Number.isInteger(quantity) || quantity < 1)) {
-    throw Object.assign(new Error('Invalid quantity: it must be a positive whole number'), { status: 400 });
+    throw fail(400, 'Invalid quantity: it must be a positive whole number');
   }
   for (const { sku, quantity } of items) {
-    if (!Object.hasOwn(products, sku)) throw new Error(`Unknown product: ${sku}`);
-    if (!(await takeStock(sku, quantity))) throw new Error(`Not enough stock for ${sku}`);
+    if (!Object.hasOwn(products, sku)) throw fail(400, `Unknown product: ${sku}`);
+    if (!(await takeStock(sku, quantity))) throw fail(409, `Not enough stock for ${sku}`);
   }
   const total = items.reduce((sum, { sku, quantity }) => sum + products[sku].price * quantity, 0);
   const order = {
@@ -26,6 +30,7 @@ export async function createOrder(items, now = new Date()) {
 
 // Pages start at 1.
 export function listOrders({ page = 1, size = 5 } = {}) {
+  if (!Number.isInteger(page) || page < 1) throw fail(400, 'Invalid page: it must be 1 or more');
   const offset = (page - 1) * size;
   return orders.slice(offset, offset + size);
 }
