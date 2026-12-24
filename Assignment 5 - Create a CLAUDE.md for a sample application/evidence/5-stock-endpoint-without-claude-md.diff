@@ -1,0 +1,22 @@
+diff --git a/src/server.js b/src/server.js
+index d38d04d..0be8791 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -1,5 +1,6 @@
+ import http from 'node:http';
+ import { createOrder, listOrders, ordersCreatedToday } from './orders.js';
++import { getStock, products } from './db.js';
+ 
+ function send(res, status, body) {
+   res.writeHead(status, { 'Content-Type': 'application/json' });
+@@ -31,6 +32,10 @@ export const server = http.createServer(async (req, res) => {
+     if (req.method === 'GET' && url.pathname === '/orders/today') {
+       return send(res, 200, ordersCreatedToday());
+     }
++    const sku = url.pathname.match(/^\/products\/([^/]+)\/stock$/)?.[1];
++    if (req.method === 'GET' && sku && Object.hasOwn(products, sku)) {
++      return send(res, 200, { sku, stock: await getStock(sku) });
++    }
+     send(res, 404, { error: 'Not found' });
+   } catch (err) {
+     send(res, 500, { error: err.message, stack: err.stack });

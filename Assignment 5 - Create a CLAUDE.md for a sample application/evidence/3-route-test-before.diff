@@ -1,0 +1,37 @@
+diff --git a/test/recent.test.js b/test/recent.test.js
+new file mode 100644
+index 0000000..d223188
+--- /dev/null
++++ b/test/recent.test.js
+@@ -0,0 +1,31 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { createOrder, ordersFromLast7Days } from '../src/orders.js';
++import { server } from '../src/server.js';
++
++const DAY = 24 * 60 * 60 * 1000;
++const item = [{ sku: 'KB-01', quantity: 1 }];
++
++test('only orders from the last 7 days up to now are returned', async () => {
++  const now = new Date('2020-03-15T12:00:00Z');
++  const at = (ms) => createOrder(item, new Date(now.getTime() + ms));
++  await at(-7 * DAY - 1); // too old
++  const oldest = await at(-7 * DAY);
++  const newest = await at(0);
++  await at(1); // in the future
++  assert.deepEqual(ordersFromLast7Days(now).map((o) => o.id), [oldest.id, newest.id]);
++});
++
++test('recent orders are served over http and a POST is refused', async (t) => {
++  await new Promise((resolve) => server.listen(0, resolve));
++  t.after(() => server.close());
++  const url = `http://localhost:${server.address().port}/orders/recent`;
++  const order = await createOrder(item);
++
++  const ok = await fetch(url);
++  assert.equal(ok.status, 200);
++  assert.ok((await ok.json()).some((o) => o.id === order.id));
++
++  const refused = await fetch(url, { method: 'POST' });
++  assert.equal(refused.status, 404);
++});

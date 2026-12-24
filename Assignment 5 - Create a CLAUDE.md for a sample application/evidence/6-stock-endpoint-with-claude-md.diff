@@ -1,0 +1,40 @@
+diff --git a/src/orders.js b/src/orders.js
+index d0f2b99..9625b6e 100644
+--- a/src/orders.js
++++ b/src/orders.js
+@@ -22,6 +22,11 @@ export async function createOrder(items, now = new Date()) {
+   return order;
+ }
+ 
++// Returns undefined for an unknown product.
++export async function productStock(sku) {
++  if (Object.hasOwn(products, sku)) return getStock(sku);
++}
++
+ // Pages start at 1.
+ export function listOrders({ page = 1, size = 5 } = {}) {
+   const offset = page * size;
+diff --git a/src/server.js b/src/server.js
+index d38d04d..9ec7f14 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -1,5 +1,5 @@
+ import http from 'node:http';
+-import { createOrder, listOrders, ordersCreatedToday } from './orders.js';
++import { createOrder, listOrders, ordersCreatedToday, productStock } from './orders.js';
+ 
+ function send(res, status, body) {
+   res.writeHead(status, { 'Content-Type': 'application/json' });
+@@ -31,6 +31,12 @@ export const server = http.createServer(async (req, res) => {
+     if (req.method === 'GET' && url.pathname === '/orders/today') {
+       return send(res, 200, ordersCreatedToday());
+     }
++    const sku = req.method === 'GET' && url.pathname.match(/^\/products\/([^/]+)\/stock$/)?.[1];
++    if (sku) {
++      const stock = await productStock(sku);
++      if (stock === undefined) return send(res, 404, { error: `Unknown product: ${sku}` });
++      return send(res, 200, { sku, stock });
++    }
+     send(res, 404, { error: 'Not found' });
+   } catch (err) {
+     send(res, 500, { error: err.message, stack: err.stack });

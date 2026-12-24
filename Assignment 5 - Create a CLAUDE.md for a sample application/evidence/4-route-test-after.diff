@@ -1,0 +1,28 @@
+diff --git a/test/recent.test.js b/test/recent.test.js
+new file mode 100644
+index 0000000..e73e238
+--- /dev/null
++++ b/test/recent.test.js
+@@ -0,0 +1,22 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { server } from '../src/server.js';
++import { createOrder } from '../src/orders.js';
++
++test('recent orders include the last 7 days and nothing older', async (t) => {
++  const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
++  const items = [{ sku: 'KB-01', quantity: 1 }];
++  const old = await createOrder(items, daysAgo(7.01));
++  const edge = await createOrder(items, daysAgo(6.99));
++  const fresh = await createOrder(items);
++
++  await new Promise((resolve) => server.listen(0, resolve));
++  t.after(() => server.close());
++  const res = await fetch(`http://localhost:${server.address().port}/orders/recent`);
++
++  assert.equal(res.status, 200);
++  const ids = (await res.json()).map((o) => o.id);
++  assert.ok(ids.includes(edge.id));
++  assert.ok(ids.includes(fresh.id));
++  assert.ok(!ids.includes(old.id));
++});
