@@ -24,7 +24,7 @@ export async function createOrder(items, now = new Date()) {
 
 // Pages start at 1.
 export function listOrders({ page = 1, size = 5 } = {}) {
-  const offset = page * size;
+  const offset = (page - 1) * size;
   return orders.slice(offset, offset + size);
 }
 
