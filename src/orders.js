@@ -31,8 +31,6 @@ export function listOrders({ page = 1, size = 5 } = {}) {
 }
 
 export function ordersCreatedToday(now = new Date()) {
-  return orders.filter((o) => {
-    const d = new Date(o.createdAt);
-    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
-  });
+  const today = now.toISOString().slice(0, 10); // UTC day
+  return orders.filter((o) => o.createdAt.startsWith(today));
 }
